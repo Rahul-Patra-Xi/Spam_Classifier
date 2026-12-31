@@ -2,17 +2,26 @@ import pickle
 import string
 import time
 from pathlib import Path
+
 import nltk
+import streamlit as st
 from nltk.corpus import stopwords
 from nltk.stem.porter import PorterStemmer
-import streamlit as st
+
+st.set_page_config(page_title="Spam Classifier", page_icon="🛡️", layout="centered")
 
 ps = PorterStemmer()
 
-nltk.download("stopwords", quiet=True)
-nltk.download("punkt_tab", quiet=True)
 
-STOP_WORDS = set(stopwords.words("english"))
+@st.cache_resource
+def load_nltk():
+    nltk.download("stopwords", quiet=True)
+    nltk.download("punkt_tab", quiet=True)
+    stopwords.ensure_loaded()
+    return set(stopwords.words("english"))
+
+
+STOP_WORDS = load_nltk()
 
 
 def transform_text(text: str) -> str:
@@ -30,7 +39,6 @@ def load_artifacts():
 
 tfidf, model = load_artifacts()
 
-st.set_page_config(page_title="Spam Classifier", page_icon="🛡️", layout="centered")
 st.markdown(
     """
     <style>
@@ -56,6 +64,7 @@ st.markdown(
         .subtitle {text-align:center; color:#64748b; margin-bottom:1.5rem;}
         .stTextArea textarea {
             background: rgba(255,255,255,.9);
+            color: #25304a;
             border: 2px solid #c4b5fd;
             border-radius: 16px;
             box-shadow: 0 8px 24px rgba(109,40,217,.08);
@@ -106,9 +115,6 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-if "sms" not in st.session_state:
-    st.session_state.sms = ""
-
 input_sms = st.text_area(
     "Message",
     key="sms",
@@ -117,13 +123,14 @@ input_sms = st.text_area(
     label_visibility="collapsed",
 )
 
+
+def clear_text():
+    st.session_state.sms = ""
+
+
 col1, col2 = st.columns(2)
 predict = col1.button("🔍 Predict", use_container_width=True, type="primary")
-clear = col2.button("🔄 Clear", use_container_width=True)
-
-if clear:
-    st.session_state.sms = ""
-    st.rerun()
+col2.button("🔄 Clear", use_container_width=True, on_click=clear_text)
 
 if predict:
     if not input_sms.strip():
